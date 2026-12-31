@@ -257,7 +257,7 @@
             "Xác định mô hình dữ liệu và nơi hệ thống ghi nhận tên tài khoản, thời gian sử dụng dịch vụ, thông tin thanh toán phí và địa chỉ IP truy cập (bảng, trường, nhật ký truy cập); đầu ra: danh sách bảng/trường/nhật ký tương ứng kèm nơi ghi dữ liệu.",
             "Xác định quy trình đóng tài khoản, xóa dữ liệu và tác vụ dọn dẹp định kỳ tác động lên các dữ liệu trên sau khi người dùng ngừng sử dụng, kèm thời hạn lưu được cấu hình để đối chiếu với thời gian pháp luật quy định; đầu ra: danh sách đoạn mã xóa/purge, giá trị thời hạn lưu quan sát được trong repo và dữ liệu bị xóa ngay khi đóng tài khoản.",
             "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu chưa xác lập được ngưỡng thời hạn pháp lý cụ thể, ghi thiếu căn cứ và không tự điền số ngày.",
-            "Phân định chứng cứ và HITL: Xác minh nơi ghi IP người dùng, tách IP dịch vụ gọi vào. Hỏi hồ sơ nào còn lưu bao lâu sau khi ngừng dùng nếu chưa rõ. Thiếu luồng đóng tài khoản chưa xác lập thời hạn."
+            "Phân định chứng cứ và HITL: Xác minh nơi ghi IP người dùng, tách IP dịch vụ gọi vào. Hỏi hồ sơ nào còn lưu bao lâu sau khi ngừng dùng nếu chưa rõ. Thiếu luồng đóng tài khoản chưa xác lập thời hạn. Kết thúc phiên hay xóa hồ sơ đánh giá không xác lập mốc ngừng dịch vụ. Đối chiếu trường IP với câu trả lời vận hành đã có."
           ],
           "keywords": [
             "account_closure",
@@ -964,7 +964,7 @@
             "Từ snapshot, lập bản đồ nơi sinh, lưu và chuyển tiếp nhật ký hệ thống, cùng cấu hình mặc định, cơ chế xoay vòng và job xóa. Phân biệt workflow run logs với nhật ký thuộc phạm vi nghĩa vụ và ghi rõ các override chưa quan sát được.",
             "Nếu đã xác định ngưỡng pháp lý và mã nguồn chỉ cho thấy mặc định hoặc override, kiểm tra thời hạn đang áp dụng cho đúng nơi lưu nhật ký thuộc phạm vi.",
             "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu chưa xác lập được ngưỡng thời hạn pháp lý cụ thể, ghi thiếu căn cứ và không tự điền số ngày.",
-            "Phân định chứng cứ và HITL: Đối chiếu riêng trường nhật ký, ngưỡng từ văn bản hướng dẫn đã ghim và thời gian truy xuất thực tế. Hỏi thời hạn của đúng luồng khi chưa rõ dù còn thiếu căn cứ luật. Không hỏi khách hàng về luật."
+            "Phân định chứng cứ và HITL: Đối chiếu riêng trường nhật ký, ngưỡng từ văn bản hướng dẫn đã ghim và thời gian truy xuất thực tế. Hỏi thời hạn của đúng luồng khi chưa rõ dù còn thiếu căn cứ luật. Không hỏi khách hàng về luật. Xóa thư mục của một hồ sơ chỉ chứng minh mất bản cục bộ đó. Xác minh khả năng truy xuất log liên quan từ kho tập trung nếu có."
           ],
           "keywords": [
             "audit_log",

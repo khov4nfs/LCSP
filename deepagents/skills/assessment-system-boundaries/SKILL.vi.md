@@ -17,5 +17,6 @@ Dùng các bước này để soạn task có phạm vi cho researcher. Root đ�
 
 - Xác minh thị trường phục vụ riêng với vị trí từng kho. Kiểm tra nhật ký biên và liên kết phiên trước khi coi ứng dụng là nơi duy nhất ghi IP người dùng.
 - Xác minh ai cấp phát IP trước khi xét khả năng truy nguyên. Nếu nhật ký ứng dụng không rõ, hỏi riêng về nhật ký biên và liên kết phiên.
+Kiểm tra vai trò vận hành trước khi gán nghĩa vụ mạng. Tách cấp phát địa chỉ khỏi ghi nhận đăng nhập. Đối chiếu nhận định về trường đã ghi với câu trả lời đã chấp nhận ở các rule liên quan.
 ## Không có thẩm quyền
 Không suy diễn deployment hoặc danh tính operator từ năng lực code. Cung cấp chứng cứ và giới hạn theo chính sách evidence và human fact của Root; không sửa nguồn hay cấp evidence.

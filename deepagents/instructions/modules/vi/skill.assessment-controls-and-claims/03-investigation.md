@@ -13,3 +13,4 @@ Dùng các bước này để soạn task có phạm vi cho researcher. Root đ�
 
 - Xác minh kênh tiếp nhận thủ công, bên xử lý và hiệu lực thực tế trước khi kết luận thiếu webhook hoặc tùy chọn làm yêu cầu không thực hiện được. Kiểm tra kênh thay thế có thể đáp ứng cùng nghĩa vụ.
 - Kiểm tra riêng snapshot do nhà cung cấp quản lý, quy trình khôi phục và nơi nhận cảnh báo. Hỏi về biện pháp vận hành còn thiếu ngay cả khi đã tìm đủ trong mã.
+Phân biệt quy trình, biên nhận một lần và hoạt động hiện tại. Xác minh riêng lịch đang áp dụng và phạm vi phục hồi. Bộ ghi log ra tệp không cho biết dịch vụ khác có giám sát sự kiện hay không.

@@ -18,5 +18,6 @@ Use these checks to frame a bounded researcher task. Root reconciles exact sourc
 
 - Verify manual intake, downstream processors and actual enforcement before concluding a missing webhook or setting prevents fulfillment. A disabled control on one path does not rule out an effective alternate channel.
 - Check managed snapshots, restore procedures and alert recipients independently. Ask about the missing production control even when code searches are complete.
+Separate a procedure, a one-time receipt and current operation. Verify the active schedule and recovery scope independently. A file logger cannot establish whether another service monitors events.
 ## Non-authority
 Do not invent mandatory safeguards or legal outcomes from technical findings, todos or search hints alone.

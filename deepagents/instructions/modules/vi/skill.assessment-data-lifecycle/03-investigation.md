@@ -11,3 +11,4 @@ Dùng các bước này để soạn task có phạm vi cho researcher. Root đ�
 
 - Tách kho tạm, hồ sơ cá nhân lưu bền vững và nhật ký kiểm toán. Xác minh lần thu đầu tiên, ngoại lệ, mốc hoàn thành mục đích và căn cứ lưu tiếp từng nhóm. Xóa dự án chưa chứng minh có yêu cầu của chủ thể hoặc lý do chính đáng không thể xóa.
 - Hỏi riêng nơi đặt cơ sở dữ liệu chính, vị trí bản sao, nơi sao lưu và thời gian giữ hồ sơ sau khi đóng tài khoản.
+Tách vị trí, mốc bắt đầu, thời hạn và khả năng truy xuất. Câu trả lời về vị trí không chứng minh thời hạn. Xóa dự án hoặc đóng phiên chưa chắc là chấm dứt dịch vụ.

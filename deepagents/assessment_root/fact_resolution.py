@@ -1100,8 +1100,10 @@ def evaluate_hitl_necessity(
                 disposition="CONTINUE_ASSESSMENT",
                 code="NON_MATERIAL_HUMAN_REQUEST",
                 reason=(
-                    "After investigating the pinned source, ask for one missing external fact anchored "
-                    f"to the pinned rule and give distinct {first}: and {second}: consequences."
+                    # A transport rejection supplies no negative observation about the operator.
+                    "This rejection supplies no evidence. Check the pinned decisionBinding and resolution_attempts. "
+                    "If still material, retry one exact anchor with a decision_impact object using distinct effects "
+                    f"({first}: supporting consequence, {second}: contrary consequence). Never infer an answer."
                 ),
             )
 

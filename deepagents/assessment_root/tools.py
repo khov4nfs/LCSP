@@ -23,6 +23,7 @@ from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.tools import StructuredTool
 from langgraph.types import interrupt
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, ValidationError, field_validator, model_validator
+from pydantic.json_schema import SkipJsonSchema
 
 from assessment_root.criterion_evidence import criterion_evidence_packet
 from assessment_root.client import AssessmentApiError, AssessmentRuntimeClient
@@ -1108,10 +1109,11 @@ class CriterionGapArgs(_Args):
 class CriterionDecisionArgs(_Args):
     # Naming a dependency forces a human citation on this exact finding, including after resume.
     business_fact: str | None = Field(default=None, min_length=1, max_length=10000)
-    criterion_id: str
+    # Keep criterion identity and reasoning visible even when only the schema survives compaction.
+    criterion_id: str = Field(description="Copy an exact decisionBinding.criterionIds entry from this rule.")
     # NOT_DETERMINED is the auditor's own conclusion that bounded investigation could not settle the criterion.
     outcome: Literal["MET", "NOT_MET", "NOT_DETERMINED"]
-    rationale: str = Field(min_length=1)
+    rationale: str = Field(min_length=1, description="Required for every outcome, including NOT_DETERMINED. Explain this criterion separately.")
     references: list[DecisionReference] = Field(min_length=1)
     # Root-only basis marker. The API decision wire shape still contains the original references.
     observed_violation_evidence_id: str | None = Field(
@@ -1317,6 +1319,40 @@ class ReportExistingUnresolvableHumanFactArgs(_Args):
     evidence_ids: list[str] = Field(min_length=1, description="Accepted evidence supporting permanent unavailability.")
 
 
+# Expose named alternatives to providers. Never infer polarity from prose order.
+class CriterionImpact(_Args):
+    MET: str = Field(min_length=1)
+    NOT_MET: str = Field(min_length=1)
+
+
+class ConditionImpact(_Args):
+    ESTABLISHED: str = Field(min_length=1)
+    REFUTED: str = Field(min_length=1)
+
+
+# LangChain rebuilds the provider schema from annotations, dropping field schema overrides.
+DecisionImpact = CriterionImpact | ConditionImpact | SkipJsonSchema[Annotated[list[str], Field(min_length=1)]]
+
+
+def _impact_lines(value: DecisionImpact) -> list[str]:
+    """Business purpose: Preserve the effect of either answer on one pinned question.
+    Business rules:
+    - Only Root supplies the consequences. The materiality gate checks
+    their distinctness and the authority of the selected anchor.
+    Execution flow:
+    1. Keep legacy lists intact for checkpoint replay.
+    2. Serialize named outcomes in schema order for the API and necessity check.
+    Failure cases:
+    - Incomplete or mixed keys fail input validation before conversion.
+    Side effects:
+    - Pure conversion without registering an answer or modifying a request.
+    """
+    # Never infer polarity from the position of unlabelled prose.
+    if isinstance(value, list):
+        return value
+    return [f"{key}: {text}" for key, text in value.model_dump().items()]
+
+
 class OpenHumanRequestArgs(_Args):
     assessment_rule_id: str
     criterion_ids: list[str] = Field(default_factory=list)
@@ -1325,7 +1361,10 @@ class OpenHumanRequestArgs(_Args):
     fact_need: FactNeedArgs | None = None
     question: str = Field(min_length=1, description="Customer-safe wording; no file paths, hashes or internal IDs.")
     unresolved_fact: str = Field(min_length=1)
-    decision_impact: list[str] = Field(min_length=1)
+    # A historical list is replayable but is never advertised to new model calls.
+    decision_impact: DecisionImpact = Field(
+        description="Distinct consequences for one criterion (MET, NOT_MET) or one condition (ESTABLISHED, REFUTED).",
+    )
     resolution_attempts: list[str] = Field(min_length=1, description="How you already tried to settle it from sources.")
     # Expose the server-supported controls in the model-visible schema.
     # Shown to the model as required: while it was optional every question came out as free text.
@@ -2705,7 +2744,8 @@ def _required_condition_anchors(
     - ALL requires every condition; ANY requires its material conditions and leaves branch selection to Root.
     - Without a connector, material conditions are required when declared; otherwise every condition is required.
     Execution flow:
-    1. Read the linked requirement logic and collect applicable condition anchors from the pinned element list.
+    1. Read the connector from legacy string or structured applicability logic.
+    2. Collect required condition addresses without changing the pinned requirement.
     Failure cases:
     - Legacy packets without requirement rows retain the separate per-requirement condition-presence check.
     Side effects:
@@ -2721,6 +2761,10 @@ def _required_condition_anchors(
         if kind != "APPLICABILITY_CONDITION" or requirement_id not in logic_by_id:
             continue
         logic = logic_by_id[requirement_id]
+        # Legacy packets carry the connector alone. Preserve ANY branch choice
+        # while still requiring every explicit material index in structured packets.
+        if isinstance(logic, str):
+            logic = {"conditionLogic": logic}
         connector = logic.get("conditionLogic")
         material = logic.get("materialConditionIndices") or []
         if index in material or connector == "ALL" or (connector != "ANY" and not material):
@@ -2770,6 +2814,33 @@ def _pinned_decision_shape_errors(
         ) if applicable else [],
     }
     return {key: values for key, values in errors.items() if values}
+
+
+def _decision_binding(payload: dict[str, Any]) -> dict[str, Any]:
+    """Business purpose: Give Root the exact addresses needed to question or decide a rule.
+    Business rules:
+    - Only authorized pinned elements supply keys. No finding is preselected.
+    Execution flow:
+    1. Collect the rule and criterion identifiers in source order.
+    2. Project the applicability addresses and required subset using the validation predicate.
+    Failure cases:
+    - Missing optional criteria yield no selectable identifiers.
+    Side effects:
+    - Pure projection that leaves the detail token and evidence unchanged.
+    """
+    # Keep wire field names ready to copy without guessing indices or translating IDs.
+    rule = payload["assessmentRule"]
+    return {
+        "assessmentRuleId": rule["assessmentRuleId"],
+        "legalRequirementIds": list(rule.get("legalRequirementIds") or []),
+        "criterionIds": [c["criterionId"] for c in rule.get("criteria", [])
+                         if isinstance(c, dict) and c.get("criterionId")],
+        "applicabilityBasisKeys": [
+            {"legal_requirement_id": e["legalRequirementId"], "kind": e["kind"], "index": e["index"]}
+            for e in payload["applicabilityElements"]
+        ],
+        "requiredConditionAnchors": sorted(_required_condition_anchors(payload)),
+    }
 
 
 def _rule_decision_context(payload: dict[str, Any]) -> dict[str, Any]:
@@ -2851,32 +2922,19 @@ def _rule_detail_response(
     try:
         # The grouped response must be actionable for delegation even if the
         # normative packet is paged. Only source-investigation hints go here.
-        if include_research_brief:
+        # Both initial read paths need addresses. Continuation pages keep their full
+        # text budget because the caller already holds the original binding.
+        if detail_token is None:
             reply["decisionContextPointer"] = "/decisionContext"
-            # Expose the pinned identifiers next to the delegation brief so
-            # Root can copy them without paging legal prose to find an ID.
-            decision_binding = {
-                "assessmentRuleId": rule["assessmentRuleId"],
-                "legalRequirementIds": list(rule.get("legalRequirementIds") or []),
-                "criterionIds": [c["criterionId"] for c in rule.get("criteria", [])
-                                 if isinstance(c, dict) and c.get("criterionId")],
-            }
-            if len(json.dumps(decision_binding, ensure_ascii=False).encode("utf-8")) <= reply_max_bytes // 3:
-                # Keep machine-addressable submission keys beside the rule ID. If
-                # the complete list cannot fit, the pinned detail pointer retains it.
-                binding_with_anchors = {
-                    **decision_binding,
-                    "applicabilityBasisKeys": [
-                        {"legal_requirement_id": e["legalRequirementId"], "kind": e["kind"], "index": e["index"]}
-                        for e in payload["applicabilityElements"]
-                    ],
-                    "requiredConditionAnchors": sorted(_required_condition_anchors(payload)),
-                }
-                reply["decisionBinding"] = (
-                    binding_with_anchors if len(json.dumps(
-                        binding_with_anchors, ensure_ascii=False,
-                    ).encode("utf-8")) <= reply_max_bytes // 3 else decision_binding
-                )
+            # Prefer the exact same keys as inline reads. Retain the detail pointer
+            # when even the compact identity would exhaust the row allocation.
+            binding = _decision_binding(payload)
+            if len(json.dumps(binding, ensure_ascii=False).encode()) > reply_max_bytes // 3:
+                binding.pop("applicabilityBasisKeys")
+                binding.pop("requiredConditionAnchors")
+            if len(json.dumps(binding, ensure_ascii=False).encode()) <= reply_max_bytes // 3:
+                reply["decisionBinding"] = binding
+        if include_research_brief:
             # Keep decision/HITL policy in the pinned decision context. The brief only
             # gives the researcher observations to investigate in the repository.
             goals = [
@@ -3619,21 +3677,28 @@ def build_root_tools(
                 # Give evidence-backed rules the same inline room as a single read so Root
                 # can submit them independently. The schema still bounds the batch to four rules.
                 inline_budget = inline_limit if payload.get("criterionEvidence") else row_budget
+                # Count binding bytes before choosing inline vs paged delivery.
                 if not payload["ok"]:
                     rows.append({"assessmentRuleId": rule_id, **payload})
-                elif len(json.dumps(payload, ensure_ascii=False, default=str).encode("utf-8")) > inline_budget:
+                    continue
+                inline = {**payload, "decisionBinding": _decision_binding(payload)}
+                if len(json.dumps(inline, ensure_ascii=False, default=str).encode("utf-8")) > inline_budget:
                     rows.append(_rule_detail_response(
                         run, payload, reply_max_bytes=min(row_budget, _RULE_DETAIL_MAX_BYTES), include_research_brief=True,
                     ))
                 else:
-                    rows.append(payload)
+                    rows.append(inline)
             return {"ok": True, "rules": rows}
         if assessment_rule_id is None:
             return {"ok": False, "code": "INVALID_TOOL_ARGUMENTS"}
         payload = _read_assessment_rule(assessment_rule_id)
         # Receipts alone should not force a second read of a rule that fits inline.
-        if not payload["ok"] or len(json.dumps(payload, ensure_ascii=False, default=str).encode("utf-8")) <= _rule_inline_max_bytes():
+        if not payload["ok"]:
             return payload
+        # Bind inline reads without changing the snapshot hashed for detail pagination.
+        inline = {**payload, "decisionBinding": _decision_binding(payload)}
+        if len(json.dumps(inline, ensure_ascii=False, default=str).encode("utf-8")) <= _rule_inline_max_bytes():
+            return inline
         return _rule_detail_response(run, payload)
 
     def get_assessment_rule_detail(
@@ -4605,7 +4670,7 @@ def build_root_tools(
                     if gap.get("source") == "REPOSITORY" or (ip_failure and not finding.get("businessFact")):
                         return {"ok": False, "code": "BUSINESS_FACT_REQUIRED", "criterion_ids": [cid],
                                 "hint": "Use a matching confirmed operator fact or open_human_request for one "
-                                        "production fact with MET: and NOT_MET: impacts. For IP verify allocation "
+                                        "production fact with named MET and NOT_MET effects. For IP verify allocation "
                                         "role and edge correlation. Repository silence cannot settle this control."}
             observations = {
                 e["evidenceId"] for e in decision_context.get("evidence", [])
@@ -4713,7 +4778,7 @@ def build_root_tools(
         return {
             "ok": True,
             **result,
-            # Why: Guide Root straight to the next 4-5 pending rules instead of wasting
+            # Why: Guide Root straight to the next four pending rules instead of wasting
             # 5-7 turns re-reading get_assessment_coverage/context_page/detail between verdicts.
             **({
                 "remainingPendingCount": len(pending_ids),
@@ -4721,7 +4786,9 @@ def build_root_tools(
                 **(
                     {
                         "nextStep": (
-                            "Continue directly with nextPendingRuleIds (4-5 rules per wave). "
+                            # Deferred pages have no usable pins until a successful read.
+                            "Use cached decisionBinding or call get_assessment_rule for up to four unread "
+                            "nextPendingRuleIds, including previously deferred IDs. Resolve material facts first. "
                             "Skip get_assessment_context, get_assessment_coverage, get_assessment_context_page, "
                             "get_assessment_context_detail, and list_assessment_skills; batch submit_rule_decision when ready."
                         )
@@ -5289,7 +5356,7 @@ def build_root_tools(
         assessment_rule_id: str,
         question: str,
         unresolved_fact: str,
-        decision_impact: list[str],
+        decision_impact: DecisionImpact,
         resolution_attempts: list[str],
         criterion_ids: list[str] | None = None,
         control_type: str = "FREE_TEXT",
@@ -5313,6 +5380,8 @@ def build_root_tools(
         Side effects:
         - Persists a human-resolution request and a native checkpoint dependency; creates no assumed customer fact.
         """
+        # Validate and persist the same consequences without changing historical interrupts.
+        decision_impact = _impact_lines(decision_impact)
         impact = anchored_impact(assessment_rule_id, criterion_ids, condition_ref, decision_impact)
         if isinstance(impact, dict):
             return impact
@@ -5422,11 +5491,13 @@ def build_root_tools(
         run.adopt_context(pre_context)
         prepared_payloads: list[dict[str, Any]] = []
         for item in validated_items:
+            # Replay batched interrupts using the single-question wire contract.
+            lines = _impact_lines(item.decision_impact)
             impact = anchored_impact(
                 item.assessment_rule_id,
                 item.criterion_ids,
                 item.condition_ref,
-                item.decision_impact,
+                lines,
             )
             if isinstance(impact, dict):
                 return impact
@@ -5434,7 +5505,7 @@ def build_root_tools(
             necessity = evaluate_hitl_necessity(
                 question=item.question,
                 unresolved_fact=item.unresolved_fact,
-                decision_impact=item.decision_impact,
+                decision_impact=lines,
                 resolution_attempts=item.resolution_attempts,
                 accepted_facts=pre_context.get("facts", []),
                 fact_needs=pre_context.get("factNeeds", []),
@@ -5526,7 +5597,7 @@ def build_root_tools(
         assessment_rule_id: str,
         question: str,
         unresolved_fact: str,
-        decision_impact: list[str],
+        decision_impact: DecisionImpact,
         resolution_attempts: list[str],
         unavailability_rationale: str,
         evidence_ids: list[str],
@@ -5552,6 +5623,8 @@ def build_root_tools(
         Side effects:
         - May persist the API’s unavailable-fact classification and always preserves the native human-resolution lifecycle.
         """
+        # Validate and persist the same consequences without changing historical interrupts.
+        decision_impact = _impact_lines(decision_impact)
         impact = anchored_impact(assessment_rule_id, criterion_ids, condition_ref, decision_impact)
         if isinstance(impact, dict):
             return impact
@@ -5815,6 +5888,9 @@ def build_root_tools(
         tool(submit_rule_decision, SubmitDecisionArgs, "submit_rule_decision",
              "Submit supported findings for one pinned rule at current revisions. Evaluate the complete pinned predicate (ALL/ANY), including material scope and exceptions; NOT_ESTABLISHED is not a counterfact. APPLICABLE needs every criterion and consistent compliance. The API validates pins, references and revisions without choosing the conclusion. "
              # Ask for the capability comparison before Root chooses a verdict, not after rejection.
+             # Put conditional obligations beside the example, before the first submission.
+             "Copy decisionBinding keys for every scope and required condition. Each criterion needs its own rationale and references. "
+             "Any NOT_MET requires risk_basis and concrete recommendations on this call. "
              "Before choosing NOT_MET, distinguish a failed required capability from an unverified mechanism. "
              "Ask whether a plausible alternative could still provide the same required effect in scope. "
              "If the answer could change the criterion, inspect remaining repository-owned branches and reuse accepted facts. "
@@ -5833,7 +5909,10 @@ def build_root_tools(
         tool(open_human_request, OpenHumanRequestArgs, "open_human_request",
              "Ask one factual question after checking the pinned source and reusing accepted facts and existing requests. "
              "Ask about the enabled provider or deployment when the operator can answer and either answer would change the criterion. "
-             "Anchor to criterion_ids or condition_ref, provide resolution_attempts and decision_impact, and use customer-safe wording. "
+             # The operator sees only the question. Consequences stay internal.
+             'Copy one decisionBinding criterion into criterion_ids with decision_impact={"MET":"effect if true","NOT_MET":"effect if false"} '
+             'or one condition_ref with {"ESTABLISHED":"supporting effect","REFUTED":"contrary effect"}. '
+             "Describe resolution_attempts. A denied call supplies no evidence. Repair the anchor or effects before deciding. "
              "Call alone, then pause natively and reassess after the answer. Root makes the legal decision."),
         tool(open_human_requests_batch, OpenHumanRequestsBatchArgs, "open_human_requests_batch",
              "Legacy checkpoint replay only. Use open_human_request for one new question and reassess after resolution."),

@@ -1332,7 +1332,8 @@ def test_root_human_tool_uses_native_interrupt_and_replays_the_same_request(tmp_
     ]
     model = RootScriptedModel(responses=[_call("open_human_request", {
         "assessment_rule_id": "ER-1", "question": "Who owns the operational policy?",
-        "unresolved_fact": "Operational policy owner", "decision_impact": ["Determines responsibility"],
+        "unresolved_fact": "Operational policy owner", # Exercise named outcomes through LangGraph, including a checkpoint resume.
+        "decision_impact": {"NOT_MET": "No assigned owner", "MET": "Assigned owner"},
         "resolution_attempts": ["Reviewed the available sources and accepted facts"],
         "control_type": control_type, "choices": choices,
         "criterion_ids": ["C-1"],
@@ -1348,6 +1349,7 @@ def test_root_human_tool_uses_native_interrupt_and_replays_the_same_request(tmp_
     agent.invoke(Command(resume={result["__interrupt__"][0].id: {"resolved": True}}), config)
     calls = [body for kind, body in client.calls if kind == "human"]
     assert len(calls) == 2 and calls[0]["idempotencyKey"] == calls[1]["idempotencyKey"]
+    assert all(body["decisionImpact"] == ["MET: Assigned owner", "NOT_MET: No assigned owner"] for body in calls)
     assert all(body["controlType"] == control_type and body["choices"] == choices for body in calls)
     assert run.case_revision == 1 and not agent.get_state(config).next
 
@@ -4452,6 +4454,8 @@ def test_reviewed_pinned_rule_blocks_one_sided_hitl_before_persistence(tmp_path,
 
     assert result["code"] == "NON_MATERIAL_HUMAN_REQUEST"
     assert "REFUTED:" in result["hint"]
+    # Denial is not evidence, and repair must respect the named provider schema.
+    assert "decision_impact" in result["hint"] and "no evidence" in result["hint"]
     assert not any(kind == "human" for kind, _ in client.calls)
 
 

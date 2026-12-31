@@ -218,3 +218,43 @@ def test_submit_rule_decision_counts_zero_revision_rules_as_pending(monkeypatch,
     assert result["ok"] is True, result
     assert result["remainingPendingCount"] == 2
     assert result["nextPendingRuleIds"] == ["rule-2", "rule-3"]
+    # Pending IDs alone do not contain the decision contract.
+    assert "get_assessment_rule" in result["nextStep"] and "decisionBinding" in result["nextStep"]
+
+
+@pytest.mark.parametrize("pair", [("MET", "NOT_MET"), ("ESTABLISHED", "REFUTED")])
+def test_hitl_named_consequences_keep_legacy_checkpoint_wire(pair):
+    # The model supplies explicit outcomes, never ordered prose whose meaning we must guess.
+    from assessment_root.tools import OpenHumanRequestArgs, build_root_tools, _impact_lines
+    from langchain_core.utils.function_calling import convert_to_openai_tool
+    from types import SimpleNamespace
+    from pydantic import ValidationError
+
+    args = dict(assessment_rule_id="r", question="Where?", unresolved_fact="location",
+                resolution_attempts=["checked deployment"], control_type="FREE_TEXT")
+    impact = dict(zip(pair, ["local", "remote"], strict=True))
+    wire = [f"{key}: {value}" for key, value in impact.items()]
+    # Inspect the actual provider projection. LangChain can discard Field extras.
+    tool = next(t for t in build_root_tools(SimpleNamespace(client=object())) if t.name == "open_human_request")
+    schema = convert_to_openai_tool(tool)["function"]["parameters"]
+    assert [v["required"] for v in schema["properties"]["decision_impact"]["anyOf"]] == [
+        ["MET", "NOT_MET"], ["ESTABLISHED", "REFUTED"],
+    ]
+    assert _impact_lines(OpenHumanRequestArgs(**args, decision_impact=impact).decision_impact) == wire
+    assert OpenHumanRequestArgs(**args, decision_impact=wire).decision_impact == wire
+    with pytest.raises(ValidationError):
+        OpenHumanRequestArgs(**args, decision_impact={pair[0]: "local"})
+
+
+def test_root_first_call_example_is_complete_without_test_supplied_fields():
+    # The previously partial example required test-only defaults for a first submission.
+    from types import SimpleNamespace
+    from assessment_root.tools import build_root_tools, SubmitDecisionArgs
+
+    tools = {t.name: t for t in build_root_tools(SimpleNamespace(client=object()))}
+    desc = tools["submit_rule_decision"].description
+    data = json.loads(desc.split("DECISION_ARGUMENTS: ")[1].split(" END_DECISION_ARGUMENTS")[0])
+    packet = SubmitDecisionArgs.model_validate(data)
+    assert packet.applicability == "APPLICABLE" and packet.rationale and packet.criteria[0].rationale
+    assert "recommendations" in desc and "risk_basis" in desc
+    assert "REFUTED" in tools["open_human_request"].description

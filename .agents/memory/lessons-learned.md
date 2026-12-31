@@ -1429,3 +1429,15 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause** — The publication lookup included Decree 333 but the approved digest set excluded it. A date review alone could not correct an unrecognized upload.
 - **Resolution & Invariant** — Include the verified Gazette PDF and its manifest in the approved set. Keep the historical benchmark intact and report rejected originals per document. An earlier scan cannot acquire approval by copying a publication URL.
 - **Verification** — Verify all ten pinned files and the negative substitution case. Check the full draft against the same predicate before considering activation.
+
+### [2026-12-31] [ASSESSMENT / TOOL CONTRACTS] Verify the schema the provider receives
+- **Context / Symptom** — Material questions failed on free-form consequences and inline rule reads omitted submission keys.
+- **Root Cause** — The gate expected labeled alternatives while the model received a list of strings. Field schema overrides alone disappeared during LangChain conversion. The decision example relied on test-supplied fields.
+- **Resolution & Invariant** — Publish named alternatives through the type annotation, keep legacy lists replayable, and expose pinned keys before a decision. A refused question supplies no answer.
+- **Verification** — Exercise provider schema conversion, first-call example parsing, and inline and paged rule reads. These tests establish the transport contract only.
+
+### [2026-12-31] [ASSESSMENT / RULE READS] Preserve legacy condition logic in decision bindings
+- **Context / Symptom** — Returning decision keys on inline rule reads exposed a crash on legacy ALL and ANY values. A pagination test also sized its boundary using overview metadata.
+- **Root Cause** — The projector assumed a structured connector and the probe assumed both response envelopes had identical overhead.
+- **Resolution & Invariant** — Normalize only the local connector view. Keep the pinned payload intact and calculate continuation limits from a real detail response.
+- **Verification** — Reproduce the 12 failures in question policy and rule details. Assert exact ALL and ANY anchors, complete inline payloads and JSON fragments at the 4096/4097 byte boundary.

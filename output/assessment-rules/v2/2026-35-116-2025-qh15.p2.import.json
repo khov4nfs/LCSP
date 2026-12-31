@@ -270,7 +270,7 @@
             "Xác định dữ liệu và thành tố cấu hình quan trọng được sao lưu hoặc lưu trữ dự phòng (cơ sở dữ liệu, kho tệp, cấu hình IaC) cùng lịch/tần suất cấu hình; đầu ra: danh sách job/cấu hình sao lưu kèm đối tượng được sao lưu, tần suất và thời hạn giữ bản sao.",
             "Xác định nơi lưu bản sao lưu, mức bảo vệ (kiểm soát truy cập, mã hóa, tách biệt khỏi hệ thống chính) và quy trình hoặc test phục hồi; đầu ra: danh sách vị trí cấu hình kho sao lưu, quyền truy cập, mã hóa và script/test restore.",
             "Phân biệt mã, cấu hình và runbook có trong repo với bản ghi kiểm tra được hoặc cấu hình có hiệu lực của đúng môi trường. Khả năng cấu hình chưa chứng minh cơ chế đang hoạt động.",
-            "Phân định chứng cứ và HITL: Hỏi lịch sao lưu hiệu lực của đúng kho nếu thiếu. Đối chiếu phạm vi phục hồi riêng. Một bản xuất thủ công hoặc thiếu lịch trong mã chưa quyết định khả năng sao lưu."
+            "Phân định chứng cứ và HITL: Hỏi lịch sao lưu hiệu lực của đúng kho nếu thiếu. Đối chiếu phạm vi phục hồi riêng. Một bản xuất thủ công hoặc thiếu lịch trong mã chưa quyết định khả năng sao lưu. Tách biên nhận chuyển phiên bản khỏi lịch sao lưu hiện tại. Xác minh khả năng phục hồi của từng kho thuộc phạm vi."
           ],
           "keywords": [
             "backup",
@@ -685,7 +685,7 @@
           "investigationGoals": [
             "Xác định ai cấp phát và quản lý địa chỉ IP, phân biệt dịch vụ ứng dụng và hạ tầng kết nối.",
             "Kiểm tra dữ liệu ánh xạ địa chỉ, phiên và thuê bao nếu thuộc phạm vi.",
-            "Phân định chứng cứ và HITL: Làm rõ vai trò cấp phát, quản lý IP và đối tượng thuê bao trước khi xét khả năng truy nguyên. Hỏi về vai trò thực tế nếu còn thiếu. Tách nhật ký đăng nhập và IP bên gửi webhook."
+            "Phân định chứng cứ và HITL: Làm rõ vai trò cấp phát, quản lý IP và đối tượng thuê bao trước khi xét khả năng truy nguyên. Hỏi về vai trò thực tế nếu còn thiếu. Tách nhật ký đăng nhập và IP bên gửi webhook. Câu trả lời về ghi IP đăng nhập không xác định vai trò cấp phát hay quản lý IP."
           ],
           "keywords": [
             "ip_address",
@@ -1333,7 +1333,7 @@
             "Xác định vị trí lưu trữ cơ sở dữ liệu, kho tệp và bản sao lưu của dữ liệu người sử dụng (region/vùng, điểm kết nối, IaC); đầu ra: danh sách tài nguyên lưu trữ kèm region hoặc địa điểm cấu hình, và tài nguyên đặt ngoài Việt Nam.",
             "Xác định thời gian lưu trữ dữ liệu người sử dụng được cấu hình (retention, TTL, job xóa) để đối chiếu với thời hạn Chính phủ quy định (nguồn không nêu giá trị cụ thể); đầu ra: danh sách giá trị retention/TTL quan sát được trong repo theo từng kho dữ liệu.",
             "Đối chiếu riêng thời hạn pháp lý đã xác minh, giá trị mặc định/override trong repo và cấu hình có hiệu lực. Nếu chưa xác lập được ngưỡng thời hạn pháp lý cụ thể, ghi thiếu căn cứ và không tự điền số ngày.",
-            "Phân định chứng cứ và HITL: Tách nhóm dữ liệu, địa điểm, chủ thể vận hành và thời hạn. Hỏi riêng thời gian thực lưu sau khi biết vị trí. Xác minh sự kiện bắt đầu theo nguồn luật ghim. Không áp một thời hạn cho mọi luồng."
+            "Phân định chứng cứ và HITL: Tách nhóm dữ liệu, địa điểm, chủ thể vận hành và thời hạn. Hỏi riêng thời gian thực lưu sau khi biết vị trí. Xác minh sự kiện bắt đầu theo nguồn luật ghim. Không áp một thời hạn cho mọi luồng. Không dùng câu trả lời về quốc gia lưu trữ làm bằng chứng cho thời hạn hoặc mốc bắt đầu."
           ],
           "keywords": [
             "data_residency",
@@ -1727,7 +1727,7 @@
             "Xác định các sự kiện an ninh quan trọng (đăng nhập, phân quyền, truy cập dữ liệu, lỗi) được ghi nhật ký truy vết được trong mã/cấu hình; đầu ra: danh sách sự kiện được ghi kèm trường (thời gian, người dùng, hoạt động, kết quả) và sự kiện quan trọng không được ghi.",
             "Xác định cấu hình theo dõi nhật ký và cảnh báo sự kiện bất thường (quy tắc alert, dashboard, đích thông báo); đầu ra: danh sách quy tắc cảnh báo kèm ngưỡng, đích nhận và trạng thái bật/tắt.",
             "Phân biệt mã, cấu hình và runbook có trong repo với bản ghi kiểm tra được hoặc cấu hình có hiệu lực của đúng môi trường. Khả năng cấu hình chưa chứng minh cơ chế đang hoạt động.",
-            "Phân định chứng cứ và HITL: Tách ghi sự kiện khỏi theo dõi và cảnh báo. Hỏi kênh nhận cảnh báo thực tế khi chưa rõ. Theo dõi thay đổi mã không tự chứng minh giám sát an ninh."
+            "Phân định chứng cứ và HITL: Tách ghi sự kiện khỏi theo dõi và cảnh báo. Hỏi kênh nhận cảnh báo thực tế khi chưa rõ. Theo dõi thay đổi mã không tự chứng minh giám sát an ninh. Nếu câu hỏi bị từ chối, xác minh lại kênh ngoài ứng dụng trước khi kết luận. Đối chiếu trường IP với dữ kiện đăng nhập đã xác nhận."
           ],
           "keywords": [
             "security_monitoring",

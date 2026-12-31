@@ -507,6 +507,8 @@ def test_submit_loaded_rules_first_blocks_preloading_more_rules_before_first_ver
     assert result is not None
     payload = json.loads(result["messages"][0].content)
     assert payload["code"] == "SUBMIT_LOADED_RULES_FIRST"
+    # A denied preload must never encourage decisions against guessed criterion IDs.
+    assert "decisionBinding" in payload["hint"] and "HITL" in payload["hint"]
     assert payload["loadedRuleIds"] == ["rule-1", "rule-2", "rule-3", "rule-4"]
 
 

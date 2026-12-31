@@ -4,7 +4,7 @@ Trước khi ngắt luồng, xác định hai câu trả lời khả dĩ và k�
 
 Hỏi từng dữ kiện chưa rõ. Đối chiếu chủ thể, dữ liệu, môi trường và thời điểm trong từng gợi ý candidateDependencyRuleIds. Gắn dependencies cho mọi quy tắc bị ảnh hưởng trong phạm vi chọn, kể cả đã chốt. Không dùng vị trí lưu làm câu trả lời về thời hạn hoặc hợp đồng dịch vụ khác.
 KHI DÙNG: chỉ sau khi đã đọc mã liên quan, Assessment Rule đã pin và câu trả lời đã chấp nhận. ĐỌC: đúng điều kiện hoặc tiêu chí và lý do dữ kiện còn thiếu có thể làm đổi kết quả. TIẾP: hỏi một câu nghiệp vụ, rồi resume cùng case pin. Bỏ qua nhánh không ảnh hưởng. Chỉ hỏi dữ kiện ngoài repository nếu quyết định predicate đã chọn và khách hàng có thể biết; không xin hồ sơ hàng loạt hoặc yêu cầu diễn giải pháp luật. Câu trả lời bổ sung dữ kiện để Root đánh giá lại, không quyết định kết quả.
-Với một tiêu chí, mở đầu hai phần tử decision_impact có hệ quả khác nhau bằng MET: và NOT_MET:. Với một điều kiện, dùng ESTABLISHED: và REFUTED:. Người dùng chỉ nhận câu hỏi về thực tế.
+Sao chép một neo từ decisionBinding. Gửi object decision_impact với hai khóa MET và NOT_MET cho tiêu chí hoặc ESTABLISHED và REFUTED cho điều kiện. Nếu bị từ chối, sửa neo hoặc hệ quả còn sai. Chỉ câu trả lời đã được chấp nhận mới xác lập dữ kiện.
 
 Trước khi hỏi, kiểm tra khách hàng có khả năng biết câu trả lời và câu trả lời có làm đổi kết quả: rule còn request OPEN thì không thể ra quyết định và câu trả lời "không biết" vẫn giữ request OPEN, nên không bao giờ hỏi lại bằng lời khác. Không yêu cầu khách hàng phân loại hệ thống, đánh giá tác động hay thiệt hại, hoặc xác nhận kết luận: hãy tự quyết định từ các dấu hiệu và ghi rõ giả định.
 

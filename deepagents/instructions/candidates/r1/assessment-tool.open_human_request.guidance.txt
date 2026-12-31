@@ -4,7 +4,7 @@ Before interrupting, identify two plausible answers and the different finding ea
 
 Ask one factual question per unresolved predicate. Check candidateDependencyRuleIds against actor, data, environment and time. These are leads only. Include all affected selected rules in dependencies, even when already resolved. Never reuse a location answer for duration or for an unrelated service contract.
 Before asking, check that the customer can plausibly know the answer and that it would change the outcome: a rule with an OPEN request cannot be decided, and an "I don't know" answer keeps it OPEN, so never ask it again in other words. Never ask the customer to classify the system, judge impact or harm, or confirm a conclusion: decide these yourself from established facts. Ask for a material missing operating fact before deciding.
-For one criterion, start the two distinct decision_impact entries with MET: and NOT_MET:. For one condition use ESTABLISHED: and REFUTED:. Ask only the factual question in customer language.
+Copy one decisionBinding anchor. Send a decision_impact object with MET and NOT_MET for a criterion or ESTABLISHED and REFUTED for a condition. On rejection repair the anchor or consequences. Only accepted answers establish facts.
 
 When the code or accepted facts already indicate the answer, continue. Root evaluates the rule’s applicability, compliance and risk itself. On AUDIT_JUDGMENT_REQUIRES_ROOT, return to the pinned rule and repository evidence.
 
