@@ -4,9 +4,9 @@ Tài liệu rà soát ngày 29/12/2026. Đây là hướng dẫn chuẩn bị ng
 
 ## Nguồn cần bổ sung
 
-Phiên bản `legal-library.v3` có Luật 116/2025/QH15 và Luật 91/2025/QH15. Danh sách tám văn bản chưa có [Nghị định 333/2026/NĐ-CP](https://vanban.chinhphu.vn/?classid=0&docid=219244&pageid=27160), có hiệu lực từ 19/08/2026.
+Phiên bản `legal-library.v3` có Luật 116/2025/QH15 và Luật 91/2025/QH15. Danh sách tám văn bản chưa có [Nghị định 333/2026/NĐ-CP](https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-333-2026-nd-cp-470335/67980.htm), có hiệu lực từ 19/08/2026.
 
-[Bản PDF ký số trên Cổng Chính phủ](https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/8/333_2026_nd-cp_19082026-signed.signed.pdf) có 39 trang. SHA-256 của bản đối chiếu là `59c61cc5086cf8eb10f58f036fb7f00d67030f67ae5a1d1d074f18b4f3bea60e`. Tệp là bản quét, cần so khớp nội dung trích xuất với trang gốc trước khi phê duyệt.
+[Bản PDF ký số của Công báo số 499](https://congbaocdn.chinhphu.vn/180507251028987904/2026/9/4/470335-1787890927_v1_1788486330_signed.pdf) có 39 trang và lớp văn bản. Điều 30 ở trang in 79 (trang 34 của PDF) ghi ngày có hiệu lực 19/08/2026. SHA-256 của bản Công báo là `02421210561813e8598dcd05eb7ff14a6b3fe04bc2441e9e9d896bed9860a055`. Các số trang trong bảng dưới đây tính theo PDF. Khi nhập nguồn, dùng liên kết trang văn bản trên Công báo để LCSP kiểm tra đúng tệp gốc.
 
 | Điều khoản cần rà soát | Đối chiếu khi xây dựng phiên bản mới |
 | --- | --- |

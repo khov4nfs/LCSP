@@ -1422,3 +1422,4 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Root Cause** — The ambiguous month could not establish a calendar date and the publication had no verified metadata binding.
 - **Resolution & Invariant** — Match the signed original digest against verified government publication metadata. Retain raw OCR, provision overrides and review fences. Date verification does not authorize normative corpus admission.
 - **Verification** — Test pending and re-chunk ingestion, an unrecognized digest and a protected review. Government Portal publication 219244 gives 19 August 2026.
+- **Source correction (2026-12-31)** — Use the Công báo publication page and its signed PDF for Decree 333. Issue 499, printed page 79, Article 30 confirms the date. The earlier scan has different bytes. Keep its upload provenance separate from the reviewed commencement citation and keep import verification separate from normative approval.

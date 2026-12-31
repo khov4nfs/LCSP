@@ -359,7 +359,7 @@ describe("LegalSourceDocumentService.updateEffect", () => {
     if (decree !== undefined && !reviewed) {
       const saved = tx.legalSourceDocument.update.mock.calls[0][0].data;
       const sourcePage =
-        "https://vanban.chinhphu.vn/?classid=0&docid=219244&pageid=27160";
+        "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-333-2026-nd-cp-470335/67980.htm";
       expect(createdRows[0]).toMatchObject({
         legalEffectStatus: decree
           ? LEGAL_SOURCE_CHUNK_STATUSES.EFFECTIVE
