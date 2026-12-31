@@ -6,7 +6,9 @@ from orchestration.context import resolve_response_language
 # Both locales share one schema-checked example so field names stay identical in provider tool calls.
 # Example IDs are placeholders. Root must replace them using the selected rule and accepted references.
 DECISION_ARGUMENTS_EXAMPLE = (
-    'DECISION_ARGUMENTS: {"references":[{"type":"ASSESSMENT_EVIDENCE","id":"<evidenceId>"}],'
+    # An initial call must stand alone without a previously retained draft.
+    'DECISION_ARGUMENTS: {"assessment_rule_id":"<assessmentRuleId>","applicability":"APPLICABLE",'
+    '"rationale":"<rule reasoning>","references":[{"type":"ASSESSMENT_EVIDENCE","id":"<evidenceId>"}],'
     '"applicability_basis":[{"legal_requirement_id":"<legalRequirementId>","kind":"OPERATIVE_SCOPE",'
     '"index":0,"finding":"ESTABLISHED","rationale":"<scope reasoning>",'
     '"references":[{"type":"ASSESSMENT_EVIDENCE","id":"<evidenceId>"}]}],'

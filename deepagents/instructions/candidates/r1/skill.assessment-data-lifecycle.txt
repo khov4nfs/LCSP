@@ -16,5 +16,6 @@ Use these checks to frame a bounded researcher task. Root reconciles exact sourc
 
 - Separate temporary workspaces, persistent personal records and audit logs. Verify the first collection, legal exceptions, purpose end and grounds for continued retention per data class. Deleting a project alone does not establish a data subject request or a justified refusal.
 - Ask where the primary database is hosted separately from replicas, backup location and retention after account closure.
+Record location, start event, duration and recoverability separately. An answer about location proves no duration. Deleting a project or ending a session need not terminate the service.
 ## Non-authority
 Missing corporate documents in Git or zero-hit keyword searches cannot prove their nonexistence outside Git.

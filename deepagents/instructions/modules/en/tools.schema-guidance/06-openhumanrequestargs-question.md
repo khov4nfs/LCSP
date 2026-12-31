@@ -1,4 +1,5 @@
-"OpenHumanRequestArgs.question": "Everyday customer-safe wording for one plain business fact (who uses it, for what work, what happens with the output); never a classification, a rating, a confirmation of your conclusion or words copied from the legal text; no file paths, hashes or internal IDs.",
+"OpenHumanRequestArgs.decision_impact": "Give distinct effects keyed by MET and NOT_MET for a criterion or ESTABLISHED and REFUTED for a condition.",
+  "OpenHumanRequestArgs.question": "Everyday customer-safe wording for one plain business fact (who uses it, for what work, what happens with the output); never a classification, a rating, a confirmation of your conclusion or words copied from the legal text; no file paths, hashes or internal IDs.",
   "OpenHumanRequestArgs.resolution_attempts": "How you already tried to settle it from sources.",
   "OpenHumanRequestArgs.source_request_id": "Explicit existing request identity for server-validated sharing of the exact same fact.",
   "OpenHumanRequestsBatchArgs.requests": "Legacy checkpoint replay only. For one new question, use open_human_request.",

@@ -841,6 +841,9 @@ def test_oversized_unicode_catalog_summary_links_to_the_exact_complete_rule_deta
     overview = json.loads(raw)
     assert overview["detailRequired"] is True
     assert overview["detailTool"] == "get_assessment_rule_detail"
+    # A single oversized read needs the same anchors before requesting individual pages.
+    assert overview["decisionBinding"]["assessmentRuleId"] == "ER-001"
+    assert overview["decisionContextPointer"] == "/decisionContext"
     token, offset, fragments = overview["detailToken"], 0, []
     while offset is not None:
         raw = tools["get_assessment_rule_detail"].invoke({
@@ -1214,6 +1217,13 @@ def test_selected_rule_with_evidence_keeps_full_inline_decision_context(tmp_path
     grouped = json.loads(tools["get_assessment_rule"].invoke({"assessment_rule_ids": ["ER-000", "ER-001", "ER-002"]}))["rules"][1]
     # A small rule may carry evidence without forcing additional detail reads.
     for row in (single, grouped):
+        # Inline rules need the same copyable submission keys as paged ones.
+        binding = row["decisionBinding"]
+        assert binding["criterionIds"] == [c["criterionId"] for c in rule["criteria"]]
+        assert binding["applicabilityBasisKeys"] == [
+            {"legal_requirement_id": e["legalRequirementId"], "kind": e["kind"], "index": e["index"]}
+            for e in row["applicabilityElements"]
+        ]
         assert row["assessmentRule"]["criteria"] == rule["criteria"]
         assert row["assessmentRule"]["concept"] == rule["concept"]
         assert row["criterionEvidence"]["criteria"][rule["criteria"][0]["criterionId"]] == ["license-source"]

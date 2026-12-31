@@ -893,8 +893,10 @@ class AssessmentCompletionMiddleware(AgentMiddleware):
                         "loadedRuleIds": loaded_rules[:8],
                         "hint": (
                             "You already loaded 4+ rules with 0 submitted verdicts. "
-                            "Do NOT call get_assessment_rule again: finish cite_repository_source + record_search_coverage(known_gaps=[]) "
-                            "and batch submit_rule_decision for your already-loaded ready rules first."
+                            # A refused preload cannot supply anchors for later decisions.
+                            "The requested rules were not loaded. Resolve material HITL for loaded rules first. "
+                            "Submit only supported decisions, then retry get_assessment_rule for the deferred IDs "
+                            "and copy their decisionBinding keys before questions or submissions. Never guess IDs."
                         ),
                     })
                     return {

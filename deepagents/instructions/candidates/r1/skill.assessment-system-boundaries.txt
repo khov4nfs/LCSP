@@ -17,5 +17,6 @@ Use these checks to frame a bounded researcher task. Root reconciles exact sourc
 
 - Verify the market served separately from the location of every relevant store. Check edge logs and session linkage before treating application logging as the only source of user IPs.
 - Establish who allocates IPs before judging attribution. Ask about edge logs and session correlation separately if app logs are silent.
+Check the operator role before mapping a network duty. Distinguish address allocation from recording a login. Compare claims about captured fields against accepted answers across rules.
 ## Non-authority
 Do not infer actual deployment or operator identity from code capability. Supply evidence and limitations under the Root's evidence and human-fact policies; never modify source or mint evidence.
