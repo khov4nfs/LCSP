@@ -101,6 +101,8 @@ export function toDocumentView(
   const provenance = asRecord(row.provenance);
   return {
     id: row.id,
+    // Use the activation predicate so clients never guess from filenames or displayed dates.
+    officialOriginalAdmitted: isOfficialCorpusAdmitted([row]),
     documentId: row.documentId,
     // Existing versions can display the corrected title without changing pinned source data.
     title: extractDocumentHeaderTitle(row.title, extraction?.pages),

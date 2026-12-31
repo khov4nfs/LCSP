@@ -240,3 +240,4 @@ const doc = await prisma.document.findFirst({
 - For operational criteria, check direct decisions and reuse against the same rule and criterion pairs as Assessment Root. Preserve independent legal gaps and require a cited human dependency for adverse IP attribution.
 - For scanned commencement clauses, verify the signed digest and official citation independently of corpus admission. Replay ambiguous OCR with different bytes and retain existing reviews unless the current attempt has explicit refresh permission.
 - Verify Gazette page and CDN URL resolve to the same signed PDF digest. A legacy scan may share the commencement citation without acquiring Gazette file identity.
+- For an approved Gazette addition, verify admission of the complete draft and rejection of a substituted original. Include the signed bytes, manifest and checksum without changing historical benchmark receipts.

@@ -10,10 +10,10 @@ import {
 } from "./official-legal-authority.js";
 
 describe("official legal corpus admission identity", () => {
-  it("pins nine distinct official publication and original identities", () => {
-    expect(OFFICIAL_LEGAL_CORPUS).toHaveLength(9);
+  it("pins ten distinct official publication and original identities", () => {
+    expect(OFFICIAL_LEGAL_CORPUS).toHaveLength(10);
     expect(new Set(OFFICIAL_LEGAL_CORPUS.map((row) => row.sha256)).size).toBe(
-      9,
+      10,
     );
     for (const row of OFFICIAL_LEGAL_CORPUS) {
       expect(resolveOfficialLegalDocument(row.sourcePage)).toBe(row);
@@ -28,28 +28,34 @@ describe("official legal corpus admission identity", () => {
       "../../../../../../deepagents/evals/corpora/vn-cong-bao-v1/",
       import.meta.url,
     );
-    const manifest = JSON.parse(
-      readFileSync(new URL("manifest.json", corpus), "utf8"),
-    ) as {
-      documents: Array<{
-        number: string;
-        sourcePage: string;
-        downloadUrl: string;
-        sha256: string;
-        file: string;
-      }>;
-    };
+    // Keep the historical evaluation manifest immutable and verify both sets of bytes.
+    const documents = [corpus, new URL("../vn-cong-bao-499/", corpus)].flatMap(
+      (folder) => {
+        const manifest = JSON.parse(
+          readFileSync(new URL("manifest.json", folder), "utf8"),
+        ) as {
+          documents: Array<{
+            number: string;
+            sourcePage: string;
+            downloadUrl: string;
+            sha256: string;
+            file: string;
+          }>;
+        };
+        return manifest.documents.map((document) => ({ ...document, folder }));
+      },
+    );
     expect(
-      manifest.documents.map(({ number, sourcePage, downloadUrl, sha256 }) => ({
+      documents.map(({ number, sourcePage, downloadUrl, sha256 }) => ({
         number,
         sourcePage,
         downloadUrl,
         sha256,
       })),
     ).toEqual(OFFICIAL_LEGAL_CORPUS);
-    const originals = manifest.documents.map((document) => {
+    const originals = documents.map((document) => {
       const actual = createHash("sha256")
-        .update(readFileSync(new URL(document.file, corpus)))
+        .update(readFileSync(new URL(document.file, document.folder)))
         .digest("hex");
       expect(actual).toBe(document.sha256);
       return {
@@ -83,7 +89,7 @@ describe("official legal corpus admission identity", () => {
     expect(verifiedOfficialPublicationMetadata("a".repeat(64))).toBeUndefined();
   });
 
-  it("binds Decree 333 commencement to the official PDF without admitting a new corpus member", () => {
+  it("keeps the earlier Decree 333 scan outside admission despite its known date", () => {
     // Article 30 was misread as month § in the scan. A different file must not inherit the date.
     const digest =
       "59c61cc5086cf8eb10f58f036fb7f00d67030f67ae5a1d1d074f18b4f3bea60e";
@@ -118,7 +124,7 @@ describe("official legal corpus admission identity", () => {
 });
 
 // Gazette issue 499 has a different signed PDF from the original portal scan.
-it("pins the Gazette download for Decree 333 without changing corpus approval", () => {
+it("pins the Gazette download for Decree 333 and admits only the matching original", () => {
   const sourcePage =
     "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-333-2026-nd-cp-470335/67980.htm";
   const downloadUrl =
@@ -141,6 +147,14 @@ it("pins the Gazette download for Decree 333 without changing corpus approval", 
   expect(
     isOfficialCorpusAdmitted([
       { sourceUrl: sourcePage, sourceSha256: sha256, blobSha256: sha256 },
+    ]),
+  ).toBe(true);
+  // The scan shares a commencement date but cannot stand in for the signed Gazette original.
+  const scan =
+    "59c61cc5086cf8eb10f58f036fb7f00d67030f67ae5a1d1d074f18b4f3bea60e";
+  expect(
+    isOfficialCorpusAdmitted([
+      { sourceUrl: sourcePage, sourceSha256: sha256, blobSha256: scan },
     ]),
   ).toBe(false);
 });

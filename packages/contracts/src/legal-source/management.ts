@@ -351,6 +351,8 @@ const blockerSchema = z.enum(
 );
 
 export const legalSourceDocumentViewSchema = z.strictObject({
+  /** The API verifies the original bytes against the approved publication pins. */
+  officialOriginalAdmitted: z.boolean().optional(),
   id: z.string(),
   documentId: z.string(),
   title: z.string(),

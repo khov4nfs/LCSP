@@ -292,7 +292,8 @@ test("version page renders each ingestion state, migrated rows and conditional p
     ) => number | false;
     assert.equal(typeof interval, "function");
     if (typeof interval === "function") {
-      assert.equal(interval(query), 3000);
+      // Match ingestion polling while a file is pending, then verify polling stops.
+      assert.equal(interval(query), 1500);
       client.setQueryData(
         LEGAL_SOURCE_QUERY_KEYS.version(versionId),
         fixtures.versionActivatable,
@@ -355,8 +356,9 @@ test("ACTIVE version is read-only and hides controls the API disallows", async (
     );
     assert.equal(container.querySelectorAll("h1").length, 1);
     assert.ok(buttonByText(container, "Build rules"));
-    assert.ok(buttonByText(container, "Results"));
-    assert.equal(buttonByText(container, "Results")?.getAttribute("aria-pressed"), "false");
+    // Active versions expose the published rules tab before the build workflow.
+    assert.ok(buttonByText(container, "Active rules"));
+    assert.equal(buttonByText(container, "Active rules")?.getAttribute("aria-pressed"), "false");
     for (const label of [
       "Add document",
       "Activate version",
@@ -379,6 +381,8 @@ test("ACTIVE version is read-only and hides controls the API disallows", async (
 test("activation review stays disabled while the server reports the official-corpus blocker", async () => {
   const blocked = {
     ...fixtures.versionActivatable,
+    // Name the server-rejected original inside the review dialog, not just on the underlying page.
+    documents: fixtures.versionActivatable.documents.map((doc) => ({...doc, officialOriginalAdmitted: false})),
     blockers: ["OFFICIAL_CORPUS_REQUIRED"],
     canActivate: false,
   };
@@ -396,6 +400,7 @@ test("activation review stays disabled while the server reports the official-cor
       document.body.textContent ?? "",
       /not the configured official Vietnamese originals/,
     );
+    assert.match(document.querySelector('[role="dialog"]')?.textContent ?? "", /Activatable Source Note/);
     const confirm = buttons(document.body).find(
       (button) => button.textContent?.trim() === "Activate version",
     );
