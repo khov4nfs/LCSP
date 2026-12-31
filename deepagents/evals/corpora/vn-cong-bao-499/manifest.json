@@ -1,0 +1,16 @@
+{
+  "source": "Công báo điện tử số 499",
+  "documents": [
+    {
+      "number": "333-2026-ND-CP",
+      "sourcePage": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-333-2026-nd-cp-470335/67980.htm",
+      "downloadUrl": "https://congbaocdn.chinhphu.vn/180507251028987904/2026/9/4/470335-1787890927_v1_1788486330_signed.pdf",
+      "sourceFileName": "2026_499_333/2026/NĐ-CP.pdf",
+      "file": "333-2026-ND-CP.pdf",
+      "pages": 39,
+      "bytes": 998574,
+      "sha256": "02421210561813e8598dcd05eb7ff14a6b3fe04bc2441e9e9d896bed9860a055",
+      "firstPageTextExtractable": true
+    }
+  ]
+}

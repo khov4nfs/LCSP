@@ -1,9 +1,18 @@
 /**
  * LCSP-424/425: initial normative corpus approved by the product owner.
- * Pins mirror deepagents/evals/corpora/vn-cong-bao-v1/manifest.json.
+ * Pins mirror the frozen vn-cong-bao-v1 manifest plus the verified issue 499 supplement.
  * This is business data, not parser logic or a legal-effect/semantic approval.
  * Extend the corpus by updating the reviewed manifest and these pins together.
  */
+const DECREE_333_GAZETTE = {
+  number: "333-2026-ND-CP",
+  sourcePage:
+    "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-333-2026-nd-cp-470335/67980.htm",
+  downloadUrl:
+    "https://congbaocdn.chinhphu.vn/180507251028987904/2026/9/4/470335-1787890927_v1_1788486330_signed.pdf",
+  sha256: "02421210561813e8598dcd05eb7ff14a6b3fe04bc2441e9e9d896bed9860a055",
+} as const;
+
 export const OFFICIAL_LEGAL_CORPUS = [
   {
     number: "134-2025-QH15",
@@ -77,23 +86,13 @@ export const OFFICIAL_LEGAL_CORPUS = [
       "https://congbaocdn.chinhphu.vn/180507251028987904/2026/1/23/116signed-1769163678477753319408.pdf",
     sha256: "8e19e14fd57666baec8f16b7ca2832cbf7f24030a5e6ee0c574e15d0d48ad971",
   },
+  DECREE_333_GAZETTE,
 ] as const;
 
-// Pin both links from Gazette issue 499 for import. The nine-document
-// normative approval remains independent of download and date verification.
-const DECREE_333_GAZETTE = {
-  number: "333-2026-ND-CP",
-  sourcePage:
-    "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-333-2026-nd-cp-470335/67980.htm",
-  downloadUrl:
-    "https://congbaocdn.chinhphu.vn/180507251028987904/2026/9/4/470335-1787890927_v1_1788486330_signed.pdf",
-  sha256: "02421210561813e8598dcd05eb7ff14a6b3fe04bc2441e9e9d896bed9860a055",
-} as const;
-const publications = [...OFFICIAL_LEGAL_CORPUS, DECREE_333_GAZETTE];
-export type OfficialLegalDocument = (typeof publications)[number];
+export type OfficialLegalDocument = (typeof OFFICIAL_LEGAL_CORPUS)[number];
 
 /**
- * Business purpose: Resolve an pinned official publication to its original file.
+ * Business purpose: Resolve a pinned official publication to its original file.
  * Business rules:
  * - Only an exact publication page or its pinned PDF URL identifies a corpus entry.
  * - A hostname, document number or caller-supplied jurisdiction label is not sufficient.
@@ -107,7 +106,7 @@ export type OfficialLegalDocument = (typeof publications)[number];
 export function resolveOfficialLegalDocument(
   url: string,
 ): OfficialLegalDocument | undefined {
-  return publications.find(
+  return OFFICIAL_LEGAL_CORPUS.find(
     (entry) => entry.sourcePage === url || entry.downloadUrl === url,
   );
 }
@@ -127,7 +126,7 @@ export function identifyOfficialLegalDocument(
   digest: string,
 ): OfficialLegalDocument | undefined {
   const sha256 = digest.replace(/^sha256:/u, "");
-  return publications.find((entry) => entry.sha256 === sha256);
+  return OFFICIAL_LEGAL_CORPUS.find((entry) => entry.sha256 === sha256);
 }
 
 /**
@@ -159,7 +158,6 @@ export function isOfficialCorpusAdmitted(
       );
       return Boolean(
         original &&
-        OFFICIAL_LEGAL_CORPUS.some((entry) => entry === original) &&
         identifyOfficialLegalDocument(document.sourceSha256) === original &&
         (claimedPublication === undefined || claimedPublication === original),
       );

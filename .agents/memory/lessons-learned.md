@@ -1423,3 +1423,9 @@ This is the concise pre-task lookup. The [incident archive](./lessons-learned.ar
 - **Resolution & Invariant** — Match the signed original digest against verified government publication metadata. Retain raw OCR, provision overrides and review fences. Date verification does not authorize normative corpus admission.
 - **Verification** — Test pending and re-chunk ingestion, an unrecognized digest and a protected review. Government Portal publication 219244 gives 19 August 2026.
 - **Source correction (2026-12-31)** — Use the Công báo publication page and its signed PDF for Decree 333. Issue 499, printed page 79, Article 30 confirms the date. The earlier scan has different bytes. Keep its upload provenance separate from the reviewed commencement citation and keep import verification separate from normative approval.
+
+### [2026-12-31] [LEGAL-SOURCE / ADMISSION] Check activation against the original bytes
+- **Context / Symptom** — The signed Gazette 499 PDF resolved during import while version activation still rejected the original.
+- **Root Cause** — The publication lookup included Decree 333 but the approved digest set excluded it. A date review alone could not correct an unrecognized upload.
+- **Resolution & Invariant** — Include the verified Gazette PDF and its manifest in the approved set. Keep the historical benchmark intact and report rejected originals per document. An earlier scan cannot acquire approval by copying a publication URL.
+- **Verification** — Verify all ten pinned files and the negative substitution case. Check the full draft against the same predicate before considering activation.

@@ -365,6 +365,11 @@ function LegalSourceProvenance({
         {t("pages.legalSources.provenanceTitle")}
       </summary>
       <dl className="mt-2 flex flex-col gap-1 text-muted-foreground">
+        {/* Administrators can compare an unrecognized upload with the Gazette original. */}
+        <LegalSourceProvenanceValue
+          labelKey="pages.legalSources.sha256Label"
+          value={document.sourceSha256}
+        />
         {requested ? (
           <LegalSourceProvenanceValue
             labelKey="pages.legalSources.requestedUrlLabel"

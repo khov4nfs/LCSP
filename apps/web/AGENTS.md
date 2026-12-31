@@ -180,3 +180,4 @@ export async function requestUpstreamApi(path: string, options: RequestInit) {
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+- Verify the activation dialog names only server-rejected originals and never enables activation while any server blocker remains.

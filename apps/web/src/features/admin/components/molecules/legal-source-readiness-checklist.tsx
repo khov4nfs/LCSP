@@ -79,9 +79,19 @@ export function LegalSourceReadinessChecklist({
       {version.blockers.includes(
         LEGAL_SOURCE_VERSION_BLOCKERS.OFFICIAL_CORPUS_REQUIRED,
       ) ? (
-        <p className="text-sm text-muted-foreground">
-          {t("pages.legalLifecycle.admissionMissing")}
-        </p>
+        <div className="space-y-2 text-sm text-muted-foreground">
+          <p>{t("pages.legalLifecycle.admissionMissing")}</p>
+          {/* Older servers omit per-file results. Only name explicitly rejected originals. */}
+          <ul className="list-disc pl-5">
+            {version.documents
+              .filter((doc) => doc.officialOriginalAdmitted === false)
+              .map((doc) => (
+                <li key={doc.id} className="wrap-anywhere">
+                  {doc.title} ({doc.originalFileName ?? doc.documentId})
+                </li>
+              ))}
+          </ul>
+        </div>
       ) : null}
       {version.blockers.length > 0 ? (
         <LegalSourceBlockerList blockers={version.blockers} />
