@@ -79,10 +79,21 @@ export const OFFICIAL_LEGAL_CORPUS = [
   },
 ] as const;
 
-export type OfficialLegalDocument = (typeof OFFICIAL_LEGAL_CORPUS)[number];
+// Pin both links from Gazette issue 499 for import. The nine-document
+// normative approval remains independent of download and date verification.
+const DECREE_333_GAZETTE = {
+  number: "333-2026-ND-CP",
+  sourcePage:
+    "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-333-2026-nd-cp-470335/67980.htm",
+  downloadUrl:
+    "https://congbaocdn.chinhphu.vn/180507251028987904/2026/9/4/470335-1787890927_v1_1788486330_signed.pdf",
+  sha256: "02421210561813e8598dcd05eb7ff14a6b3fe04bc2441e9e9d896bed9860a055",
+} as const;
+const publications = [...OFFICIAL_LEGAL_CORPUS, DECREE_333_GAZETTE];
+export type OfficialLegalDocument = (typeof publications)[number];
 
 /**
- * Business purpose: Resolve an explicitly approved official legal source to its original file.
+ * Business purpose: Resolve an pinned official publication to its original file.
  * Business rules:
  * - Only an exact publication page or its pinned PDF URL identifies a corpus entry.
  * - A hostname, document number or caller-supplied jurisdiction label is not sufficient.
@@ -96,15 +107,15 @@ export type OfficialLegalDocument = (typeof OFFICIAL_LEGAL_CORPUS)[number];
 export function resolveOfficialLegalDocument(
   url: string,
 ): OfficialLegalDocument | undefined {
-  return OFFICIAL_LEGAL_CORPUS.find(
+  return publications.find(
     (entry) => entry.sourcePage === url || entry.downloadUrl === url,
   );
 }
 
 /**
- * Business purpose: Recognize an original document already pinned in the official corpus.
+ * Business purpose: Recognize an original document pinned for official import.
  * Business rules:
- * - Only an exact SHA-256 digest identifies the approved bytes; filenames and titles do not.
+ * - Only an exact SHA-256 digest identifies the pinned bytes; filenames and titles do not.
  * Execution flow:
  * 1. Normalize the existing digest prefix and locate the corresponding corpus entry.
  * Failure cases:
@@ -116,7 +127,7 @@ export function identifyOfficialLegalDocument(
   digest: string,
 ): OfficialLegalDocument | undefined {
   const sha256 = digest.replace(/^sha256:/u, "");
-  return OFFICIAL_LEGAL_CORPUS.find((entry) => entry.sha256 === sha256);
+  return publications.find((entry) => entry.sha256 === sha256);
 }
 
 /**
@@ -148,6 +159,7 @@ export function isOfficialCorpusAdmitted(
       );
       return Boolean(
         original &&
+        OFFICIAL_LEGAL_CORPUS.some((entry) => entry === original) &&
         identifyOfficialLegalDocument(document.sourceSha256) === original &&
         (claimedPublication === undefined || claimedPublication === original),
       );
@@ -171,19 +183,19 @@ export function isOfficialCorpusAdmitted(
 export function verifiedOfficialPublicationMetadata(
   digest: string,
 ): { title: string; effectiveDate: string; sourcePage?: string } | undefined {
-  // Article 30 (page 34) of the signed PDF linked by the Government Portal
-  // scans as “tháng §”. Verify the original instead of guessing OCR digits.
-  // This metadata does not extend the separately approved normative corpus.
+  // Article 30, Gazette 499, printed page 79. The earlier scan has the
+  // same commencement but its bytes must never identify the Gazette PDF.
+  const sha256 = digest.replace(/^sha256:/u, "");
   if (
-    digest.replace(/^sha256:/u, "") ===
-    "59c61cc5086cf8eb10f58f036fb7f00d67030f67ae5a1d1d074f18b4f3bea60e"
+    sha256 === DECREE_333_GAZETTE.sha256 ||
+    sha256 ===
+      "59c61cc5086cf8eb10f58f036fb7f00d67030f67ae5a1d1d074f18b4f3bea60e"
   ) {
     return {
       title:
         "Nghị định số 333/2026/NĐ-CP quy định chi tiết một số điều và biện pháp thi hành Luật An ninh mạng",
       effectiveDate: "2026-08-19",
-      sourcePage:
-        "https://vanban.chinhphu.vn/?classid=0&docid=219244&pageid=27160",
+      sourcePage: DECREE_333_GAZETTE.sourcePage,
     };
   }
   // Official Gazette: https://congbao.chinhphu.vn/van-ban/luat-so-134-2025-qh15-468694/61695.htm

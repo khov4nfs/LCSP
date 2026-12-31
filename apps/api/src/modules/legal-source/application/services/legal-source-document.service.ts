@@ -1748,8 +1748,8 @@ export class LegalSourceDocumentService {
             input.corpusRole ?? LEGAL_SOURCE_DOCUMENT_CORPUS_ROLES.OPERATIVE,
           ),
           title,
-          sourceUrl:
-            official?.sourcePage ?? publication?.sourcePage ?? input.sourceUrl,
+          // A commencement citation does not identify the bytes of a legacy upload.
+          sourceUrl: official?.sourcePage ?? input.sourceUrl,
           sourceSha256: `sha256:${sha256}`,
           // An absent declared status remains eligible for a date-based display projection.
           sourceEffectStatus:

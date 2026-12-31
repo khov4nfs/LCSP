@@ -92,7 +92,7 @@ describe("official legal corpus admission identity", () => {
     ).toMatchObject({
       effectiveDate: "2026-08-19",
       sourcePage:
-        "https://vanban.chinhphu.vn/?classid=0&docid=219244&pageid=27160",
+        "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-333-2026-nd-cp-470335/67980.htm",
     });
     expect(
       verifiedOfficialPublicationMetadata(digest.slice(0, -1) + "0"),
@@ -115,4 +115,32 @@ describe("official legal corpus admission identity", () => {
     ).toBeUndefined();
     expect(identifyOfficialLegalDocument("a".repeat(64))).toBeUndefined();
   });
+});
+
+// Gazette issue 499 has a different signed PDF from the original portal scan.
+it("pins the Gazette download for Decree 333 without changing corpus approval", () => {
+  const sourcePage =
+    "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-333-2026-nd-cp-470335/67980.htm";
+  const downloadUrl =
+    "https://congbaocdn.chinhphu.vn/180507251028987904/2026/9/4/470335-1787890927_v1_1788486330_signed.pdf";
+  const sha256 =
+    "02421210561813e8598dcd05eb7ff14a6b3fe04bc2441e9e9d896bed9860a055";
+  const publication = resolveOfficialLegalDocument(sourcePage);
+  expect(publication).toMatchObject({
+    number: "333-2026-ND-CP",
+    sourcePage,
+    downloadUrl,
+    sha256,
+  });
+  expect(resolveOfficialLegalDocument(downloadUrl)).toBe(publication);
+  expect(identifyOfficialLegalDocument("sha256:" + sha256)).toBe(publication);
+  expect(verifiedOfficialPublicationMetadata(sha256)).toMatchObject({
+    sourcePage,
+    effectiveDate: "2026-08-19",
+  });
+  expect(
+    isOfficialCorpusAdmitted([
+      { sourceUrl: sourcePage, sourceSha256: sha256, blobSha256: sha256 },
+    ]),
+  ).toBe(false);
 });
