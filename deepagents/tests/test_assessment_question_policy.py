@@ -393,6 +393,11 @@ def test_scripted_condition_logic_tool_payloads_and_native_resume_plumbing(tmp_p
         rule_msg = next(m for m in result["messages"] if isinstance(m, ToolMessage) and m.name == "get_assessment_rule")
         rule_payload = json.loads(rule_msg.content)
         assert rule_payload["legalRequirements"][0]["applicabilityLogic"] == spec["logic"]
+        # Legacy ANY leaves branch selection to Root. ALL requires every condition.
+        expected_indices = range(len(spec["conditions"])) if spec["logic"] == "ALL" else ()
+        assert rule_payload["decisionBinding"]["requiredConditionAnchors"] == [
+            ["LR-1", "APPLICABILITY_CONDITION", index] for index in expected_indices
+        ]
         assert len(rule_payload["applicabilityElements"]) == len(spec["conditions"]) + len(spec["exceptions"])
 
         decisions = [body for kind, body in client.calls if kind == "decision"]

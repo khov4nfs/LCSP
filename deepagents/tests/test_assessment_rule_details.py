@@ -96,6 +96,22 @@ class RuleDetailClient(FakeClient):
         self.calls.append(("context", None))
         return deepcopy(self.current_context)
 
+    def expected_inline_payload(self):
+        # The inline contract adds copyable addresses without changing the pinned detail snapshot.
+        return {
+            **self.expected_payload(),
+            "decisionBinding": {
+                "assessmentRuleId": "ER-1",
+                "legalRequirementIds": ["LR-1"],
+                "criterionIds": ["C-1"],
+                "applicabilityBasisKeys": [
+                    {"legal_requirement_id": "LR-1", "kind": kind, "index": 0}
+                    for kind in ("APPLICABILITY_CONDITION", "QUALIFIER", "EXCEPTION")
+                ],
+                "requiredConditionAnchors": [["LR-1", "APPLICABILITY_CONDITION", 0]],
+            },
+        }
+
     def expected_payload(self):
         rule_set = self.rule_set_override
         required = rule_set["legalRequirements"][0]
@@ -211,7 +227,7 @@ def test_small_rule_retains_the_complete_existing_payload_without_a_detail_indir
     before = deepcopy(client.rule_set_override)
     result = _overview(_tools(_run(tmp_path, client)))
 
-    assert result == client.expected_payload()
+    assert result == client.expected_inline_payload()
     assert "detailRequired" not in result
     assert client.rule_set_override == before
     assert {name for name, _ in client.calls} <= {"context", "rule_set"}
@@ -259,7 +275,10 @@ def test_unicode_index_near_reply_limit_keeps_one_offset_unit_across_digit_bound
     client = RuleDetailClient()
     tools = _tools(_run(tmp_path, client))
     overview = _overview(tools)
-    envelope = {key: value for key, value in overview.items() if key != "detail"}
+    # Only the overview carries decision keys. Size the probe against the actual
+    # continuation envelope whose offsets cross the 4096-byte limit below.
+    page = _detail(tools, overview["detailToken"], pointer="/assessmentRule/inspectionData")
+    envelope = {key: value for key, value in page.items() if key != "detail"}
     pointer = "/assessmentRule/inspectionData/digitBoundary"
     target_key = target_value = None
 
@@ -568,7 +587,7 @@ def test_rule_batch_uses_one_authorized_read_and_bounds_the_combined_reply(tmp_p
         assert detail["detail"]["value"] == "ER-2"
     else:
         # Identical selected conditions suggest each other, never the denied sibling.
-        expected = client.expected_payload()
+        expected = client.expected_inline_payload()
         expected["applicabilityElements"][0]["candidateDependencyRuleIds"] = ["ER-2"]
         assert allowed_first == expected
         assert allowed_second["applicabilityElements"][0]["candidateDependencyRuleIds"] == ["ER-1"]
@@ -698,7 +717,7 @@ def test_a_mid_sized_rule_is_returned_whole_instead_of_paged(tmp_path):
     raw = tools["get_assessment_rule"].invoke({"assessment_rule_id": "ER-1"})
 
     assert 4096 < len(raw.encode("utf-8")) <= 16_384
-    assert json.loads(raw) == client.expected_payload()
+    assert json.loads(raw) == client.expected_inline_payload()
 
 
 def test_three_full_rules_return_inline_without_paging(tmp_path, monkeypatch):

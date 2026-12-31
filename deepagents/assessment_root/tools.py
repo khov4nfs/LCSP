@@ -2744,7 +2744,8 @@ def _required_condition_anchors(
     - ALL requires every condition; ANY requires its material conditions and leaves branch selection to Root.
     - Without a connector, material conditions are required when declared; otherwise every condition is required.
     Execution flow:
-    1. Read the linked requirement logic and collect applicable condition anchors from the pinned element list.
+    1. Read the connector from legacy string or structured applicability logic.
+    2. Collect required condition addresses without changing the pinned requirement.
     Failure cases:
     - Legacy packets without requirement rows retain the separate per-requirement condition-presence check.
     Side effects:
@@ -2760,6 +2761,10 @@ def _required_condition_anchors(
         if kind != "APPLICABILITY_CONDITION" or requirement_id not in logic_by_id:
             continue
         logic = logic_by_id[requirement_id]
+        # Legacy packets carry the connector alone. Preserve ANY branch choice
+        # while still requiring every explicit material index in structured packets.
+        if isinstance(logic, str):
+            logic = {"conditionLogic": logic}
         connector = logic.get("conditionLogic")
         material = logic.get("materialConditionIndices") or []
         if index in material or connector == "ALL" or (connector != "ANY" and not material):
